@@ -1,6 +1,6 @@
 # PontKit package architecture
 
-Status: decided 2026-09-04, implemented 2026-09-06. **All code is written, merged and released across fourteen repos.** What remains is operational, not code — see §12: move `deployment_core_elements` off `2.16.5`, recompile stored brands, deploy Chain A together, and run the §9 step 9 deprecations. Published: `@pontive/pontkit-core@1.1.1`, `@pontive/oidc-client@1.0.0`, `@pontive/pontkit-{loader,react,nextjs,vue}@1.0.3`, `saasbase-core@v1.33.0`.
+Status: decided 2026-09-04, implemented 2026-09-06. **All code is written, merged and released across fourteen repos.** What remains is operational, not code — see §12: move `deployment_pontkit_release` off `2.16.5`, recompile stored brands, deploy Chain A together, and run the §9 step 9 deprecations. Published: `@pontive/pontkit-core@1.1.1`, `@pontive/oidc-client@1.0.0`, `@pontive/pontkit-{loader,react,nextjs,vue}@1.0.3`, `saasbase-core@v1.33.0`.
 Scope: renaming `@saasbase-io/core-elements`, `@saasbase-io/elements` and `@revotech-group/revotech-ui-kit` to PontKit, and the npm/repo structure for adding more UI frameworks and more products (billing, subscription management, fine-grained authorization, OIDC client libraries, webhook SDKs).
 
 ## Revision history
@@ -23,8 +23,8 @@ Scope: renaming `@saasbase-io/core-elements`, `@saasbase-io/elements` and `@revo
 | `pontkit-core` (ex-`saasbase-core-elements`) | `@saasbase-io/core-elements` 2.16.x | 58 `sb-*` Lit elements built on the ui-kit primitives, Tailwind prefix `sb-`, `catalog.json` (30 curated tags). Loaded at runtime from the CDN. Contains the merged loginflow auth SDK under `src/auth`. |
 | `pontkit` (ex-`saasbase-elements`) | `@saasbase-io/elements` 2.10.x | React wrappers via a hand-rolled `wrap()`, plus `./proxy` (server-side auth proxy for Next/Vite) and `./web-components` (CDN loader) subpaths. 29 source files. |
 | `saasbase-dashboard` | private app | The branding editor. 1671 distinct `--sb-*` and 655 `--rtg-*` across 129 files, `<sb-*>` markup, and a token manifest scraped from core's compiled stylesheet (`scripts/branding/refresh-token-manifest.ts`). |
-| `branding-svc` | Go service | Curates `catalog.json` (30 tags), compiles brand tokens **server-side** into `--sb-ref-*` / `--sb-sem-*` / component-tier CSS and stores the result per brand. Owns `deployment_core_elements` / `project_core_elements_override` / `core_elements_history`. |
-| `identity-svc` | Go service | Serves the catalog to the flow engine; `GetCoreElements` reports the release a project loads. |
+| `branding-svc` | Go service | Curates `catalog.json` (30 tags), compiles brand tokens **server-side** into `--sb-ref-*` / `--sb-sem-*` / component-tier CSS and stores the result per brand. Owns `deployment_pontkit_release` / `instance_pontkit_override` / `pontkit_release_history`. |
+| `identity-svc` | Go service | Serves the catalog to the flow engine; `GetPontkitRelease` reports the release a project loads. |
 | `pontive-next-demo` | consumer | Depends on `@saasbase-io/elements` from the registry only. Core is never installed. |
 | `pontive-react-demo` | consumer | Vite + React Router demo (ex-`saasbase-react-demo`). Depends on `@saasbase-io/elements`; package still named `saasbased-react-demo`. Migrates alongside the Next demo. |
 | `auth-api/web/hosted-login` | consumer, inside a service | **Not in the first draft's repo list.** The hosted sign-in and sign-up pages served on every project's auth domain. Depends on `@saasbase-io/core-elements@2.16.5` directly and constructs `sb-provider` / `sb-signin` / `sb-signup` in `src/boot.ts`. Its `dist/` is committed. Arguably a more important consumer than either demo, and it migrates with them (§9 step 8c). |
@@ -124,7 +124,7 @@ Single package. Changes, in order:
 ```
 pontkit/                          npm workspaces + turbo; release-please manifest mode, fixed (lockstep) versioning
   packages/
-    loader/     @pontive/pontkit-loader   CDN loader, window globals, version resolution   ← src/load-web-components.ts, src/runtime-config.ts, src/core-elements-version.ts, src/utils/sdk-loaded.ts, ./web-components
+    loader/     @pontive/pontkit-loader   CDN loader, window globals, version resolution   ← src/load-web-components.ts, src/runtime-config.ts, src/pontkit-core-version.ts, src/utils/sdk-loaded.ts, ./web-components
     react/      @pontive/pontkit-react    wrap(), Provider/AuthState context, SignedIn/Out ← src/frameworks/react, src/utils/created-wrap.ts
     nextjs/     @pontive/pontkit-nextjs   re-exports react + `/server` auth proxy          ← src/proxy
     vue/        @pontive/pontkit-vue      plugin + generated GlobalComponents types        (new; proves the template)
@@ -164,12 +164,12 @@ Each repo *is* its package: no `packages/` directory, no workspace manifest. Tha
 
 What ships today, in `saasbase-elements/src/load-web-components.ts` and `src/runtime-config.ts`:
 
-1. **Platform-decided, per project.** The loader calls `GET /auth/v1/runtime-config` and takes `core_elements_version` — an **exact** release — plus SRI hashes for the JS and CSS and, when the platform names one, its own asset URLs, which go ahead of the public CDNs in the source list.
-2. **Exact fallback baked at build time.** `CORE_ELEMENTS_VERSION` is the exact release installed as a devDependency when the package was built, injected by `define` in `vite.config.ts` (`scripts/core-elements-version.mjs`). Used only when runtime-config cannot be read. `FALLBACK_VERSION = "^1"` no longer exists.
+1. **Platform-decided, per project.** The loader calls `GET /auth/v1/runtime-config` and takes `pontkit_version` — an **exact** release — plus SRI hashes for the JS and CSS and, when the platform names one, its own asset URLs, which go ahead of the public CDNs in the source list.
+2. **Exact fallback baked at build time.** `PONTKIT_CORE_VERSION` is the exact release installed as a devDependency when the package was built, injected by `define` in `vite.config.ts` (`scripts/pontkit-core-version.mjs`). Used only when runtime-config cannot be read. `FALLBACK_VERSION = "^1"` no longer exists.
 3. **SRI-verified load.** `loadVerifiedModule` fetches through a `<script type="module">` carrying `integrity`, then `import()`s from the module map. A hash mismatch fails the source and the loader moves to the next one.
 4. Never `latest`, and never a range.
 
-The server half is built too: `branding-svc` owns `deployment_core_elements`, `project_core_elements_override` and `core_elements_history` behind an audited promote-with-a-gate flow; `identity-svc` exposes `GetCoreElements`; the dashboard has a `CoreElementsCard`.
+The server half is built too: `branding-svc` owns `deployment_pontkit_release`, `instance_pontkit_override` and `pontkit_release_history` behind an audited promote-with-a-gate flow; `identity-svc` exposes `GetPontkitRelease`; the dashboard has a pontkit release card.
 
 **A version range is forbidden, not merely unnecessary.** An exact release is immutable on the CDN, cacheable forever, and is the only form that admits an SRI hash — `pontive-spec/21-element-versioning-and-compatibility.md` §5 makes this normative. The major-range URL the first draft proposed would silently drop integrity checking.
 
@@ -346,7 +346,7 @@ Steps 5 and 7 are independent of the rename and can run in parallel.
 
 - The CI guard still needs adding to `pontkit`, `branding-svc`, `saasbase-dashboard` and both demos.
 - Repo A publish: `npm run build` emits `custom-elements.json` with all 262 elements; `dist/index.d.ts` includes exported types and tag-map entries; `npm pack --dry-run` shows only `dist`, `catalog.json`, `custom-elements.json`.
-- Repo B: root `npm run build` and `npm test` pass; existing `cdn-import.test.ts`, `ssr.test.ts`, `auth.test.tsx`, `runtime-config.test.ts`, `core-elements-version.test.ts` pass unchanged in their new homes; `npm pack --dry-run` per package shows correct `files`, `exports`, `sideEffects`, no `src/`.
+- Repo B: root `npm run build` and `npm test` pass; existing `cdn-import.test.ts`, `ssr.test.ts`, `auth.test.tsx`, `runtime-config.test.ts`, `pontkit-core-version.test.ts` pass unchanged in their new homes; `npm pack --dry-run` per package shows correct `files`, `exports`, `sideEffects`, no `src/`.
 - Demo: install from local `npm pack` tarballs (not `npm link`, which loads a second React); `next dev`; sign-in flow and a client-side navigation with no `NotFoundError`; network tab shows core fetched from the platform's asset URL with an integrity attribute, and the SRI hash enforced.
 - Vue smoke app renders `<pont-provider>` with typed props and no console errors.
 
@@ -395,7 +395,7 @@ As of 2026-09-06 **every code change in both chains is merged and released**. Wh
 2. ✅ Migrate the consumers: both demos and `auth-api/web/hosted-login` (§9 step 8).
 3. ✅ **`branding-svc` released** with the `pont-*` catalog and regenerated `widgets.json`.
 4. ✅ **Bumped in `identity-svc`** (v0.1.1), whose resolver fixtures could not pass until then (§6.5).
-5. **Move `deployment_core_elements` off `2.16.5`.** This is data, not code, and it is the last thing standing between a correct client and a rendering one.
+5. **Move `deployment_pontkit_release` off `2.16.5`.** This is data, not code, and it is the last thing standing between a correct client and a rendering one.
 6. **Recompile every stored brand.** The compiled stylesheets in the database still carry `--sb-*` property names; nothing re-derives them on read.
 
 Steps 1–4 are done. Steps 1–2 ran ahead of 3–4, which was safe only because nothing renders yet — and that is worth understanding rather than treating as luck. Every consumer now ships `pont-*` markup, but the elements that upgrade it come from whatever release `runtime-config` names. Until step 5, that is still `@saasbase-io/core-elements@2.16.5`, which registers `sb-*`. The tags simply never upgrade: no error, no console warning, an empty widget. §14's entry on this is the same failure seen from the other side.

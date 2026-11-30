@@ -1,12 +1,12 @@
 /**
  * Applies the stored theme before first paint.
  *
- * `data-theme` on <html> is the widgets' switch as much as ours — core-elements
+ * `data-theme` on <html> is the widgets' switch as much as ours — pontkit-core
  * reads it, and the project's `branding.css` defines a full brand palette under
  * both `[data-theme="light"]` and `[data-theme="dark"]`. Setting it here rather
  * than in an effect avoids a flash of the wrong theme on every navigation.
  *
- * It also has to run *before* the SDK: `initTheme()` in core-elements writes
+ * It also has to run *before* the SDK: `initTheme()` in pontkit-core writes
  * `light` only when the attribute is missing or unrecognised, so a value already
  * in place is left alone. Setting it later would be a fight over the same
  * attribute.

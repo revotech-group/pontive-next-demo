@@ -22,7 +22,7 @@ function subscribe(onChange: () => void) {
 
 /**
  * Flips `data-theme` on <html>, which themes the app chrome and the widgets
- * together — the sign-in card follows because core-elements and the project's
+ * together — the sign-in card follows because pontkit-core and the project's
  * branding.css key off the same attribute.
  *
  * The attribute is the state. `ThemeScript` has already written it by the time
