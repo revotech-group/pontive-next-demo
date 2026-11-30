@@ -108,6 +108,17 @@ token comes from a refresh), and the deployed origin is registered on the app.
 `/billing` sets the Content Security Policy pontkit-core's
 `docs/kit/checkout.md` publishes (`next.config.mjs`).
 
+## The account widgets and /v1/me
+
+The account menu, account settings and the organization switcher read and
+change the signed-in user through `/v1/me` on the auth domain (through
+`/__pontive`), and every `/v1/me` route takes a me token, never the app's own
+access token (pontive-spec api-route-review D48). The instance has to allow
+it: the app's Allowed scopes include `offline_access`, `pontive:me:read` and
+`pontive:me:manage` (requested at sign-in in `components/providers.tsx`), and
+refresh tokens are on (the me token comes from a refresh). An app that does not
+allow a scope the sign-in asks for refuses the sign-in.
+
 ## Running it
 
 ```bash

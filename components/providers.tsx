@@ -13,12 +13,22 @@ import { Provider } from "./pontkit";
  * browser. The SDK is not passed: `<Provider>` injects `Auth` from
  * `@pontive/oidc-client` itself.
  *
- * `apiBaseUrl` is the management gateway the account widgets call; it must be
- * absolute, since the auth proxy does not forward `/me` or `/mgmt/v1`.
+ * `apiBaseUrl` is the management API the account widgets call for organization
+ * routes; it must be absolute, since the auth proxy forwards the auth domain's
+ * routes, not the API host's. The user's own `/v1/me` is the auth domain's and
+ * goes through `/__pontive` with a me token.
  */
 /**
  * `scope` is what sign-in asks for, and it replaces the default
- * `openid email profile`, so those stay listed. The three `pontive:org:member:*`
+ * `openid email profile`, so those stay listed.
+ *
+ * `offline_access pontive:me:read pontive:me:manage` let the account widgets
+ * (the account menu, account settings, the organization switcher) draw a me
+ * token, which every `/v1/me` route on the auth domain takes (pontive-spec
+ * api-route-review D48): the app must allow all three and have refresh tokens
+ * on, or the sign-in is refused. The app's own access token is refused there.
+ *
+ * The three `pontive:org:member:*`
  * scopes let `<MemberManagement>` on /members draw a management-API token
  * (pontive-spec 41): the app must be allowed them ("Organization member
  * management for end users" on the app), refresh tokens must be on, and the
@@ -32,7 +42,8 @@ import { Provider } from "./pontkit";
  * each route for the Customer it resolves.
  */
 const SCOPE = [
-  "openid email profile",
+  "openid email profile offline_access",
+  "pontive:me:read pontive:me:manage",
   "pontive:org:member:read pontive:org:member:manage pontive:org:member:invite",
   "pontive:billing:read pontive:billing:pay",
 ].join(" ");
