@@ -2,24 +2,27 @@
  * The demo's own chrome.
  *
  * ---------------------------------------------------------------------------
- * Why every selector carries a class
+ * Why every selector carries a class, and stays out of the widget
  * ---------------------------------------------------------------------------
- * The widgets pull `@pontive/pontkit-core`' `styles.css` from jsDelivr and
- * append it to <head> at runtime — after this file. That sheet ships Tailwind's
- * preflight, which styles bare `body`, `h1`, `p`, `a`, `*`. Same specificity,
- * later in the cascade, so it wins:
+ * The widgets load pontkit-core's `styles.css` from the platform CDN at
+ * runtime. Since pontkit-core 2.0 (the pont-* rebuild) that sheet has no reset
+ * and styles no bare `body`, `h1` or `p`: everything in it sits in `@layer pont.*`,
+ * and the project's branding (theme.css) fills `pont.theme.brand`. This file is
+ * unlayered, so it beats all of it, whatever the specificity and load order.
  *
- *     body { font-family: var(--pont-sem-font-family-default) }
- *                                              <- unset off the auth pages, so
- *                                                 the whole app fell back to
- *                                                 Times
- *     body { background-color: hsl(var(--background));
- *            color: hsl(var(--foreground)) }            <- ate the palette below
+ * That cuts both ways. Every rule here is written with at least one class
+ * (`body.pv-body`, `.pv-hero p`), and element selectors are only used inside a
+ * `.pv-` scope. But `.pv-body` is the <body>, so `.pv-body h1` also matched the
+ * widget's own heading and put the display face on it over the branding's
+ * heading font (2026-11-30). Element rules scoped only to `.pv-body` therefore
+ * exclude pont elements:
  *
- * `@layer` would make it worse: unlayered rules beat layered ones. So every rule
- * here is written with at least one class (`body.pv-body`, `.pv-hero p`), which
- * is specificity 0-1-x against preflight's 0-0-x and survives regardless of load
- * order. Element selectors are only used *inside* a `.pv-` scope, never alone.
+ *     .pv-body p:where(:not([data-pont]:not([data-pont-provider]) *))
+ *
+ * `[data-pont]` is on every pont element; <pont-provider> is let through
+ * because it wraps this app's own markup. The widget's body font needs nothing:
+ * the widget sets it on its own outermost element, so `body.pv-body`'s font
+ * does not reach it (pontkit-core docs/12-theming-integration.md §6).
  *
  * ---------------------------------------------------------------------------
  * Theme
@@ -136,10 +139,15 @@ body.pv-body {
   max-width: 46rem;
 }
 
-/* Headings use the same display face the project's branding puts on the widget. */
-.pv-body h1,
-.pv-body h2,
-.pv-body h3 {
+/*
+ * Headings use the display face. Never inside a pont element: the widget's own
+ * heading takes the project's branding (its heading font), and this rule, being
+ * unlayered, would beat it. `[data-pont]` marks every pont element; the provider
+ * is left out because it wraps this app's own markup (the auth page's head). The
+ * exclusion is in :where() so these rules keep their 0-1-1 and `.pv-hero h1`
+ * and the like still win.
+ */
+.pv-body :is(h1, h2, h3):where(:not([data-pont]:not([data-pont-provider]) *)) {
   font-family: var(--font-pv-display), Georgia, serif;
   font-weight: 600;
   line-height: 1.15;
@@ -148,15 +156,16 @@ body.pv-body {
   margin: 0;
 }
 
-.pv-body p {
+/* Not inside a pont element either: the widget's subtitle takes the branding's muted colour. */
+.pv-body p:where(:not([data-pont]:not([data-pont-provider]) *)) {
   margin: 0;
   color: var(--pv-ink-soft);
 }
 
 /* No blanket `.pv-body a` colour rule here: at 0-1-1 it outranks every single-
    class component below (`.pv-navlink`, `.pv-btn--quiet`) and flattens them to
-   ink. Preflight already sets bare anchors to `color: inherit`, so prose links
-   are styled explicitly instead. */
+   ink. Nothing resets bare anchors (no preflight since pontkit-core 2.0), so
+   every link carries a class or is styled explicitly, as prose links are below. */
 .pv-prose-link,
 .pv-session p a,
 .pv-empty p a {
