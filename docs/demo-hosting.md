@@ -48,7 +48,7 @@ So the hosting question is not "where do I put a static site". It is: **where ca
 
 `output: 'export'` does not merely ignore `rewrites` — it rejects them. From the installed docs, `node_modules/next/dist/docs/01-app/02-guides/static-exports.md`, "Unsupported Features": `Rewrites`, `Redirects`, `Headers`, `Proxy`. Attempting to use one under `next dev` in export mode is an error, equivalent to `export const dynamic = 'error'`.
 
-Static-exporting the Next demo therefore means deleting `authProxyRewrites()` and moving the proxy into a platform config file. That deletes the three lines the README is written about, and removes the only consumer of the `@pontive/pontkit-nextjs/server` subpath (§3, package architecture doc) from the flagship demo of that package.
+Static-exporting the Next demo therefore means deleting `authProxyRewrites()` and moving the proxy into a platform config file. That deletes the three lines the README is written about, and removes the only consumer of the `@pontive/nextjs/server` subpath (§3, package architecture doc) from the flagship demo of that package.
 
 **Static export is rejected on those grounds, not on technical ones.** It would work; it would just stop demonstrating the product.
 

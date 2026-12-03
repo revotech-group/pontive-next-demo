@@ -165,7 +165,7 @@ export default function Home() {
                 <span className="pv-tok-key">import</span> {"{ authProxyRewrites }"}{" "}
                 <span className="pv-tok-key">from</span>{" "}
                 <span className="pv-tok-str">
-                  &quot;@pontive/pontkit-nextjs/server&quot;
+                  &quot;@pontive/nextjs/server&quot;
                 </span>
                 ;{"\n\n"}
                 <span className="pv-tok-key">export default</span> {"{"}

@@ -1,4 +1,4 @@
-import { pontiveAuth, type PontiveAuth } from "@pontive/pontkit-nextjs/server";
+import { pontiveAuth, type PontiveAuth } from "@pontive/nextjs/server";
 
 /**
  * The server's view of the session the widgets keep in the browser.

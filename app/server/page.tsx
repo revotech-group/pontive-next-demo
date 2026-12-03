@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { ORGANIZATION_ERROR_PARAM } from "@pontive/pontkit-nextjs/server";
+import { ORGANIZATION_ERROR_PARAM } from "@pontive/nextjs/server";
 
 import { pontive } from "@/lib/pontive";
 

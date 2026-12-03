@@ -1,4 +1,4 @@
-import { authProxyRewrites } from "@pontive/pontkit-nextjs/server";
+import { authProxyRewrites } from "@pontive/nextjs/server";
 
 /**
  * The whole auth integration, on the deployment side.
