@@ -18,7 +18,7 @@ lines:
 
 ```js
 // next.config.mjs
-import { authProxyRewrites } from "@pontive/pontkit-nextjs/server";
+import { authProxyRewrites } from "@pontive/nextjs/server";
 
 export default {
   async rewrites() {
@@ -48,7 +48,7 @@ importing them on a server threw `ReferenceError: HTMLElement is not defined` â€
 and `"use client"` was no defence, because Next renders client components on the
 server too. Every widget had to be wrapped in `next/dynamic` with `ssr: false`.
 
-Those placeholder classes are gone. `@pontive/pontkit-react` takes the element
+Those placeholder classes are gone. `@pontive/react` takes the element
 types from `@pontive/pontkit-core` with `import type`, which erases at build,
 so there is nothing left to evaluate on a server.
 

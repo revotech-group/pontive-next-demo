@@ -29,4 +29,4 @@ export {
   BillingPortal,
   useAccountClient,
   useSession,
-} from "@pontive/pontkit-nextjs";
+} from "@pontive/nextjs";

@@ -1,5 +1,7 @@
 # PontKit package architecture
 
+> **Renamed 2026-12-04:** the TypeScript SDK packages are now `@pontive/server`, `@pontive/nextjs`, `@pontive/react` and `@pontive/vue`, formerly `@pontive/pontkit-server`, `-nextjs`, `-react` and `-vue`, with the same subpaths. PontKit names only the UI kit, `@pontive/pontkit-core` and `@pontive/pontkit-loader`. The text below is the 2026-09 decision as written.
+
 Status: decided 2026-09-04, implemented 2026-09-06. **All code is written, merged and released across fourteen repos.** What remains is operational, not code — see §12: move `deployment_pontkit_release` off `2.16.5`, recompile stored brands, deploy Chain A together, and run the §9 step 9 deprecations. Published: `@pontive/pontkit-core@1.1.1`, `@pontive/oidc-client@1.0.0`, `@pontive/pontkit-{loader,react,nextjs,vue}@1.0.3`, `saasbase-core@v1.33.0`.
 Scope: renaming `@saasbase-io/core-elements`, `@saasbase-io/elements` and `@revotech-group/revotech-ui-kit` to PontKit, and the npm/repo structure for adding more UI frameworks and more products (billing, subscription management, fine-grained authorization, OIDC client libraries, webhook SDKs).
 
