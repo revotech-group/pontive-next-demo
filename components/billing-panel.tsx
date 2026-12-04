@@ -78,7 +78,7 @@ const PACKAGES = process.env.NEXT_PUBLIC_PONTIVE_BILLING_PACKAGES ?? "";
  * URL comes back with `?checkout_session_id=`.
  */
 const SUCCESS_URL = "/billing";
-const CANCEL_URL = "/billing?checkout=cancelled";
+const CANCEL_URL = "/billing?checkout=canceled";
 
 function isBillingClient(client: unknown): client is BillingClient {
   const c = client as Partial<BillingClient> | undefined;
@@ -213,7 +213,7 @@ export function BillingPanel() {
 
   const notice = params.get("checkout_session_id")
     ? "Payment received. Your plan is below."
-    : params.get("checkout") === "cancelled"
+    : params.get("checkout") === "canceled"
       ? "Checkout cancelled. Nothing was charged."
       : null;
 
