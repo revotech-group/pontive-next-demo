@@ -51,16 +51,22 @@ const nextConfig = {
   },
 
   /**
-   * The billing page's Content Security Policy: the one pontkit-core's
-   * docs/kit/checkout.md publishes for a page with `<pont-checkout>` or
-   * `<pont-billing-portal>`, set here so the documented policy is tested where
-   * a client would use it (billing-svc docs/m17-design.md, R12).
+   * The billing widgets' pages carry the Content Security Policy pontkit-core
+   * publishes for them, set here so the documented policy is tested where a
+   * client would use it (billing-svc docs/m17-design.md, R12): /billing the
+   * one docs/kit/checkout.md gives for `<pont-checkout>` and
+   * `<pont-billing-portal>`, /pricing the one docs/kit/pricing-table.md gives
+   * for `<pont-pricing-table>`, which is the same without Stripe.
    */
   async headers() {
     return [
       {
         source: "/billing",
-        headers: [{ key: "Content-Security-Policy", value: billingCsp() }],
+        headers: [{ key: "Content-Security-Policy", value: kitCsp({ stripe: true }) }],
+      },
+      {
+        source: "/pricing",
+        headers: [{ key: "Content-Security-Policy", value: kitCsp({ stripe: false }) }],
       },
     ];
   },
@@ -69,10 +75,12 @@ const nextConfig = {
 /**
  * Built from the origins the page really talks to:
  *
- * - Stripe.js and the Payment Element's frames (`js.stripe.com`), 3D Secure
- *   and redirecting methods (`hooks.stripe.com`), Stripe's own calls
- *   (`api.stripe.com`, and Google Maps for its address autocomplete).
- * - The management gateway the billing routes are on
+ * - With `stripe` (/billing): Stripe.js and the Payment Element's frames
+ *   (`js.stripe.com`), 3D Secure and redirecting methods
+ *   (`hooks.stripe.com`), Stripe's own calls (`api.stripe.com`, and Google
+ *   Maps for its address autocomplete). The pricing table loads no
+ *   third-party script, so /pricing has none of them.
+ * - The management gateway the billing routes and the public plans are on
  *   (NEXT_PUBLIC_PONTIVE_API_BASE_URL).
  * - The kit itself, which the loader fetches at the release the platform
  *   names: from the platform's CDN (`cdn.pontive.com`), falling back to the
@@ -83,10 +91,11 @@ const nextConfig = {
  * `'unsafe-inline'` in `script-src` is for Next's inline bootstrap and the
  * theme script, and in `style-src` for the style attributes the elements
  * set; `'unsafe-eval'` only for `next dev`. A header applies to a page load
- * only, so the policy covers /billing opened directly, not a client-side
- * navigation to it from another page.
+ * only, so the policy covers a page opened directly, not a client-side
+ * navigation to it from another page. The pricing table's buttons are plain
+ * links, so /billing opened from /pricing is a page load with its own policy.
  */
-function billingCsp() {
+function kitCsp({ stripe: withStripe }) {
   const dev = process.env.NODE_ENV === "development";
   const api = originOf(process.env.NEXT_PUBLIC_PONTIVE_API_BASE_URL);
   const kit = [
@@ -95,7 +104,7 @@ function billingCsp() {
     "https://unpkg.com",
     "https://esm.sh",
   ];
-  const stripe = ["https://js.stripe.com", "https://*.js.stripe.com"];
+  const stripe = withStripe ? ["https://js.stripe.com", "https://*.js.stripe.com"] : [];
 
   const directives = {
     "default-src": ["'self'"],
@@ -103,12 +112,11 @@ function billingCsp() {
     "style-src": ["'self'", "'unsafe-inline'", ...kit, "https://fonts.googleapis.com"],
     "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
-    "frame-src": [...stripe, "https://hooks.stripe.com"],
+    "frame-src": withStripe ? [...stripe, "https://hooks.stripe.com"] : ["'none'"],
     "connect-src": [
       "'self'",
       ...(api ? [api] : []),
-      "https://api.stripe.com",
-      "https://maps.googleapis.com",
+      ...(withStripe ? ["https://api.stripe.com", "https://maps.googleapis.com"] : []),
       ...kit,
     ],
     "object-src": ["'none'"],

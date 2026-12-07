@@ -108,6 +108,24 @@ token comes from a refresh), and the deployed origin is registered on the app.
 `/billing` sets the Content Security Policy pontkit-core's
 `docs/kit/checkout.md` publishes (`next.config.mjs`).
 
+## Pricing
+
+`/pricing` shows the instance's public plans with `<PricingTable>`, signed in
+or out (beta, like the billing widgets). It reads
+`GET NEXT_PUBLIC_PONTIVE_API_BASE_URL/v1/billing/packages/public` for
+`NEXT_PUBLIC_PONTIVE_INSTANCE_ID` with no credential, inside the app's
+`<Provider>`, so it wears the instance's theme. Each plan's button links to
+`/billing?plan={package}&frequency={frequency}`.
+
+`<Checkout>` has no attribute that preselects a plan: it chooses the first
+package and frequency of its session, in the order `packages` gives them. So
+`/billing` with `?plan=` narrows `packages` to that plan, the chosen frequency
+first and the plan's other frequencies from
+`NEXT_PUBLIC_PONTIVE_BILLING_PACKAGES` after it. Signed out, its sign-in link
+carries the query as `redirect_url`, which `<Provider>` follows once the user
+signs in. `/pricing` sets the policy pontkit-core's `docs/kit/pricing-table.md`
+publishes: the billing page's, without Stripe.
+
 ## The account widgets and /v1/me
 
 The account menu, account settings and the organization switcher read and
@@ -154,6 +172,8 @@ environment variables:
 | `NEXT_PUBLIC_PONTIVE_AUTH_DOMAIN` | `/__pontive` | yes |
 | `NEXT_PUBLIC_PONTIVE_APP_ID` | the app id | yes |
 | `NEXT_PUBLIC_PONTIVE_API_BASE_URL` | the management gateway, e.g. `https://api.us.pontive.com`; the SDK calls it from the browser with the user's bearer token | yes |
+| `NEXT_PUBLIC_PONTIVE_INSTANCE_ID` | the instance whose public plans `/pricing` shows (`ins_...`) | yes |
+| `NEXT_PUBLIC_PONTIVE_BILLING_PACKAGES` | what `<Checkout>` offers on `/billing`, e.g. `demo_starter:monthly,annual demo_growth:monthly,annual` | yes |
 
 Then register the deployment's URL as an allowed origin on the app. That one
 registration governs both surfaces: the auth server's CORS allowlist, and the

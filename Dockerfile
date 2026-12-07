@@ -56,12 +56,16 @@ ARG NEXT_PUBLIC_PONTIVE_AUTH_DOMAIN=/__pontive
 # The packages <Checkout> offers on /billing. Optional: without it the page
 # says it has nothing to sell.
 ARG NEXT_PUBLIC_PONTIVE_BILLING_PACKAGES=
+# The instance whose public plans <PricingTable> shows on /pricing (`ins_...`).
+# Optional: without it the page says it has no plans to show.
+ARG NEXT_PUBLIC_PONTIVE_INSTANCE_ID=
 
 ENV PONTIVE_AUTH_HOST=${PONTIVE_AUTH_HOST} \
     NEXT_PUBLIC_PONTIVE_APP_ID=${NEXT_PUBLIC_PONTIVE_APP_ID} \
     NEXT_PUBLIC_PONTIVE_API_BASE_URL=${NEXT_PUBLIC_PONTIVE_API_BASE_URL} \
     NEXT_PUBLIC_PONTIVE_AUTH_DOMAIN=${NEXT_PUBLIC_PONTIVE_AUTH_DOMAIN} \
     NEXT_PUBLIC_PONTIVE_BILLING_PACKAGES=${NEXT_PUBLIC_PONTIVE_BILLING_PACKAGES} \
+    NEXT_PUBLIC_PONTIVE_INSTANCE_ID=${NEXT_PUBLIC_PONTIVE_INSTANCE_ID} \
     NEXT_TELEMETRY_DISABLED=1
 
 # Fail here rather than shipping an image that builds cleanly and cannot sign in.

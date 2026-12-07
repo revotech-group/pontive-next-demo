@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   BillingPortal,
@@ -71,6 +72,40 @@ const PLAN_STATUSES = ["trialing", "active", "ending", "scheduled"];
  * NEXT_PUBLIC_ value.
  */
 const PACKAGES = process.env.NEXT_PUBLIC_PONTIVE_BILLING_PACKAGES ?? "";
+
+/** The frequencies a checkout can start at (pontkit-core docs/kit/checkout.md). */
+const FREQUENCIES = ["monthly", "quarterly", "annual"];
+
+/** A package key or id, as the pricing table's `{package}` fills it in. */
+const PACKAGE_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
+/**
+ * What `<Checkout>` offers when /pricing sent the user here with
+ * `?plan={package}&frequency={frequency}`.
+ *
+ * `<pont-checkout>` has no attribute that preselects a plan: it chooses the
+ * first package of its session and that package's first frequency, and
+ * billing-svc keeps both in the order `packages` gives them. So `packages`
+ * narrows to the chosen plan with the chosen frequency first, followed by the
+ * plan's other frequencies from NEXT_PUBLIC_PONTIVE_BILLING_PACKAGES, so the
+ * user can still switch. A plan the env does not list is offered too:
+ * billing-svc refuses one that is not public and self-service. Without a
+ * usable `plan`, the env's packages, as before.
+ */
+function checkoutPackages(plan: string | null, frequency: string | null): string {
+  if (!plan || !PACKAGE_KEY.test(plan)) return PACKAGES;
+
+  const listed = PACKAGES.split(/\s+/)
+    .map((entry) => entry.split(":"))
+    .find(([key]) => key === plan);
+  const offered = listed?.[1]?.split(",").filter(Boolean) ?? [];
+  const chosen = frequency && FREQUENCIES.includes(frequency) ? frequency : null;
+  const frequencies = chosen
+    ? [chosen, ...offered.filter((f) => f !== chosen)]
+    : offered;
+
+  return frequencies.length ? `${plan}:${frequencies.join(",")}` : plan;
+}
 
 /**
  * Both on this app's own origin, which billing-svc checks against the
@@ -210,6 +245,9 @@ export function BillingPanel() {
       cancelled = true;
     };
   }, [billing, key]);
+
+  const packages = checkoutPackages(params.get("plan"), params.get("frequency"));
+  const narrowed = packages !== PACKAGES;
 
   const notice = params.get("checkout_session_id")
     ? "Payment received. Your plan is below."
@@ -390,15 +428,23 @@ export function BillingPanel() {
 
       {portal ? (
         <BillingPortal key={`portal-${current.subject}`} subject={current.subject} />
-      ) : PACKAGES ? (
+      ) : packages ? (
         <>
           <Checkout
-            key={`checkout-${current.subject}`}
-            packages={PACKAGES}
+            key={`checkout-${current.subject}-${packages}`}
+            packages={packages}
             subject={current.subject}
             successUrl={SUCCESS_URL}
             cancelUrl={CANCEL_URL}
           />
+          {narrowed && PACKAGES ? (
+            <p className="pv-billing__hint">
+              Showing the plan you chose on the pricing page.{" "}
+              <Link href="/billing" className="pv-prose-link">
+                See every plan
+              </Link>
+            </p>
+          ) : null}
           {current.account ? (
             <p className="pv-billing__hint">
               No plan yet, but there is billing history.{" "}

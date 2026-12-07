@@ -27,6 +27,7 @@ export {
   MemberManagement,
   Checkout,
   BillingPortal,
+  PricingTable,
   useAccountClient,
   useSession,
 } from "@pontive/nextjs";
